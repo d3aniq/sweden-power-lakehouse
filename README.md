@@ -1,5 +1,7 @@
 # sweden-power-lakehouse
 
+[![tests](https://github.com/d3aniq/sweden-power-lakehouse/actions/workflows/tests.yml/badge.svg)](https://github.com/d3aniq/sweden-power-lakehouse/actions/workflows/tests.yml)
+
 Two Swedish public agencies publish electricity production per bidding
 zone. Svenska kraftnät (the transmission system operator) measures hour by
 hour in kWh; Statistics Sweden (SCB) publishes monthly statistics in GWh.
@@ -218,6 +220,18 @@ Two checks had to be rewritten during the build:
 
 A quality check that cannot fail is not a quality check.
 
+### Automated test runs
+
+On every push, GitHub Actions builds the dbt models in local Spark and runs
+all 29 tests. The data is small and synthetic
+([`ci/fixture.py`](ci/fixture.py)), with answers worked out by hand for
+decimal comma, republished hours, the DST day, leap February and incomplete
+months. The run then delivers wind under the name solar, and the build must
+be stopped by the right test.
+
+This shows that the SQL is right, not that the sources are, and it does not
+cover the PySpark notebooks. The real data is tested on Databricks.
+
 ---
 
 ## Time zone
@@ -268,9 +282,9 @@ Everything runs on Databricks Free Edition at no cost.
   but nothing schedules the chain from download through bronze to `dbt
   build`. Databricks Jobs can run it; retry on failure and alerting belong
   in Airflow or Lakeflow.
-- **Test coverage.** The quality gates run against real data. There are no
-  unit tests on the transformations themselves, with synthetic cases for
-  decimal comma, daylight saving and empty source responses.
+- **Test coverage of the notebooks.** The dbt models have synthetic test
+  cases. The PySpark notebooks do not, and they hold the hardest parsing:
+  the SCB file and Mimer's empty responses.
 - **History.** SCB revises its figures, but only the latest download is
   kept per dated folder. A real solution keeps every vintage and can
   answer "what did SCB say about March 2023, in March 2023".

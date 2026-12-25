@@ -1,0 +1,54 @@
+# Runs the dbt models and all dbt tests in local Spark on synthetic data
+# (ci/fixture.py). No Databricks workspace and no token. The real data is
+# tested on Databricks, when the pipeline runs there.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+  SPARK_CONF_DIR: ${{ github.workspace }}/ci
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ci/requirements.txt
+      - run: pip install -r ci/requirements.txt
+
+      # Local Spark has no Unity Catalog, so the catalog name is dropped here.
+      - run: |
+          sed -i '/^    database: workspace$/d' dbt/models/sources.yml
+
+      - name: Build and test on synthetic data
+        run: |
+          python ci/fixture.py
+          dbt build --project-dir dbt --profiles-dir ci
+          python ci/check.py
+
+      # A quality check that cannot fail is not a quality check.
+      - name: Wind under the name solar must stop the build
+        run: |
+          rm -rf metastore_db spark-warehouse
+          python ci/fixture.py --broken
+          if dbt build --project-dir dbt --profiles-dir ci --select +solar_produces_at_night > "$RUNNER_TEMP/broken.log"; then
+            echo "The build passed despite the error"; exit 1
+          fi
+          grep "in test solar_produces_at_night" "$RUNNER_TEMP/broken.log"

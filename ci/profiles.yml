@@ -1,0 +1,10 @@
+# Local Spark for the automated tests. No warehouse, no token.
+sweden_power_lakehouse:
+  target: ci
+  outputs:
+    ci:
+      type: spark
+      method: session
+      host: localhost
+      schema: silver
+      threads: 1
