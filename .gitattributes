@@ -1,3 +1,5 @@
 # Language statistics on GitHub
 # dbt models are SQL; GitHub hides SQL from the language bar by default.
 *.sql linguist-detectable
+# dbt_utils is a third-party package, not code written for this project.
+dbt/dbt_packages/** linguist-vendored
