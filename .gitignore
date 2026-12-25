@@ -6,3 +6,7 @@ __pycache__/
 spark-warehouse/
 metastore_db/
 derby.log
+
+# dbt: generated on every run
+dbt/logs/
+dbt/target/
